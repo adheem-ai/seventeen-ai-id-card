@@ -404,11 +404,13 @@ if st.button("Search Member"):
             qr = qrcode.make(verification_url)
 
             # --------------------------------------------------
-            # CREATE ID CARD
+            
+            # --------------------------------------------------
+            # CREATE VERTICAL ID CARD
             # --------------------------------------------------
             card = Image.new(
                 "RGB",
-                (1200, 750),
+                (750, 1200),
                 "#101B35"
             )
 
@@ -419,38 +421,40 @@ if st.button("Search Member"):
 
             # CARD BORDER
             draw.rounded_rectangle(
-                (35, 35, 1165, 715),
+                (25, 25, 725, 1175),
                 radius=35,
                 outline=silver,
                 width=5
             )
 
-            # LOGO AND HEADER
+            # LOGO
             try:
                 logo = Image.open("logo.jpg").convert("RGBA")
                 logo.thumbnail((100, 100))
-                card.paste(logo, (85, 65), logo)
-
+                card.paste(logo, (325, 65), logo)
             except Exception as e:
                 st.error(f"Logo could not be loaded: {e}")
                 st.stop()
 
+            # HEADER
             draw.text(
-                (210, 80),
+                (375, 190),
                 "SEVENTEEN AI",
                 fill=white,
-                font=get_font(58)
+                font=get_font(48),
+                anchor="mm"
             )
 
             draw.text(
-                (210, 155),
+                (375, 245),
                 "TOGETHER WE GROW",
                 fill=silver,
-                font=get_font(20)
+                font=get_font(20),
+                anchor="mm"
             )
 
             draw.line(
-                (80, 215, 1120, 215),
+                (90, 290, 660, 290),
                 fill=silver,
                 width=3
             )
@@ -469,75 +473,88 @@ if st.button("Search Member"):
 
                 photo_image = ImageOps.fit(
                     photo_image,
-                    (330, 390)
+                    (300, 320)
                 )
 
-                card.paste(photo_image, (85, 265))
+                card.paste(photo_image, (225, 320))
 
             except Exception as e:
                 st.error(f"Could not load member photograph: {e}")
                 st.stop()
 
-            # MEMBER DETAILS
+            # MEMBER NAME
             draw.text(
-                (465, 280),
+                (375, 680),
                 member.get("full_name", ""),
                 fill=white,
-                font=get_font(38)
+                font=get_font(34),
+                anchor="mm"
             )
 
+            # ROLE
             draw.text(
-                (465, 365),
+                (375, 745),
                 "POSITION / ROLE",
                 fill=silver,
-                font=get_font(22)
+                font=get_font(20),
+                anchor="mm"
             )
 
             draw.text(
-                (465, 405),
+                (375, 785),
                 member.get("role", ""),
                 fill=white,
-                font=get_font(28)
+                font=get_font(26),
+                anchor="mm"
             )
 
+            # DEPARTMENT
             draw.text(
-                (465, 465),
+                (375, 845),
                 "DEPARTMENT",
                 fill=silver,
-                font=get_font(22)
+                font=get_font(20),
+                anchor="mm"
             )
 
             draw.text(
-                (465, 505),
+                (375, 885),
                 member.get("department") or "Not specified",
                 fill=white,
-                font=get_font(28)
+                font=get_font(25),
+                anchor="mm"
             )
 
+            # MEMBERSHIP ID
             draw.text(
-                (465, 565),
+                (375, 940),
                 "MEMBERSHIP ID",
                 fill=silver,
-                font=get_font(22)
+                font=get_font(20),
+                anchor="mm"
             )
 
             draw.text(
-                (465, 605),
+                (375, 980),
                 member.get("member_id", ""),
                 fill=white,
-                font=get_font(32)
+                font=get_font(27),
+                anchor="mm"
             )
 
-            # QR CODE ON CARD
-            qr_image = qr.convert("RGB").resize((190, 190))
-            card.paste(qr_image, (900, 465))
+            # QR CODE
+            qr_image = qr.convert("RGB").resize((145, 145))
+            card.paste(qr_image, (303, 1010))
 
             draw.text(
-                (895, 665),
+                (375, 1150),
                 "SCAN TO VERIFY",
                 fill=silver,
-                font=get_font(20)
+                font=get_font(18),
+                anchor="mm"
             )
+
+
 
             # DISPLAY DIGITAL ID CARD
             st.divider()
