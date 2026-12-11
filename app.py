@@ -444,7 +444,7 @@ if st.button("Search Member"):
 
             draw.text(
                 (210, 155),
-                "INTELLIGENCE  |  INNOVATION  |  IMPACT",
+                "TOGETHER WE GROW",
                 fill=silver,
                 font=get_font(20)
             )
