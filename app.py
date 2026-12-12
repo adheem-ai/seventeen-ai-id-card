@@ -200,6 +200,10 @@ try:
                     "Full Name",
                     value=member.get("full_name", "")
                 )
+                new_member_id = st.text_input(
+                    "Membership ID", 
+                    value=member.get("member_id", "")
+                )
 
                 new_email = st.text_input(
                     "Email",
