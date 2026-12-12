@@ -1,3 +1,4 @@
+
 import io
 from datetime import datetime
 
@@ -69,17 +70,19 @@ if verify_id:
                 st.success("✓ ACTIVE MEMBER")
             else:
                 st.error("⚠ INACTIVE MEMBERSHIP")
-                st.write("**Status:**", member.get("status", "Active"))
-                st.write("**Name:**", member.get("full_name", ""))
-                st.write("**Membership ID:**", member.get("member_id", ""))
-                st.write("**Role:**", member.get("role", ""))
-                st.write(
+
+            st.write("**Status:**", member.get("status", "Active"))
+            st.write("**Name:**", member.get("full_name", ""))
+            st.write("**Membership ID:**", member.get("member_id", ""))
+            st.write("**Role:**", member.get("role", ""))
+            st.write(
                 "**Department:**",
                 member.get("department") or "Not specified"
             )
 
             if member.get("photo_path"):
                 st.image(member["photo_path"], width=180)
+
         else:
             st.error("Membership not found.")
 
@@ -163,7 +166,7 @@ st.header("Member Management")
 try:
     all_members = (
         supabase.table("members")
-        .select("member_id, full_name, email, role, department")
+        .select("member_id, full_name, email, role, department, status")
         .execute()
     )
 
@@ -196,13 +199,14 @@ try:
             with st.form("edit_member_form"):
                 st.subheader("Edit Member Details")
 
+                new_member_id = st.text_input(
+                    "Membership ID",
+                    value=member.get("member_id", "")
+                )
+
                 new_name = st.text_input(
                     "Full Name",
                     value=member.get("full_name", "")
-                )
-                new_member_id = st.text_input(
-                    "Membership ID", 
-                    value=member.get("member_id", "")
                 )
 
                 new_email = st.text_input(
@@ -219,9 +223,13 @@ try:
                     "Department",
                     value=member.get("department") or ""
                 )
+
+                current_status = member.get("status", "Active")
+
                 new_status = st.selectbox(
                     "Membership Status",
-                    ["Active", "Inactive"]
+                    ["Active", "Inactive"],
+                    index=0 if current_status == "Active" else 1
                 )
 
                 confirm_delete = st.checkbox(
@@ -232,50 +240,58 @@ try:
                 save_button = st.form_submit_button("Save Changes")
                 delete_button = st.form_submit_button("Delete Member")
 
+            # SAVE MEMBER CHANGES
             if save_button:
-    if (
-        not new_member_id.strip()
-        or not new_name.strip()
-        or not new_email.strip()
-        or not new_role.strip()
-    ):
-        st.error("Membership ID, name, email, and role cannot be empty.")
+                if (
+                    not new_member_id.strip()
+                    or not new_name.strip()
+                    or not new_email.strip()
+                    or not new_role.strip()
+                ):
+                    st.error(
+                        "Membership ID, name, email, and role cannot be empty."
+                    )
 
-    else:
-        try:
-            updated_id = new_member_id.strip()
+                else:
+                    try:
+                        updated_id = new_member_id.strip()
 
-            duplicate = (
-                supabase.table("members")
-                .select("member_id")
-                .eq("member_id", updated_id)
-                .execute()
-            )
+                        duplicate = (
+                            supabase.table("members")
+                            .select("member_id")
+                            .eq("member_id", updated_id)
+                            .execute()
+                        )
 
-            if duplicate.data and updated_id != selected_id:
-                st.error("This Membership ID is already in use.")
+                        if duplicate.data and updated_id != selected_id:
+                            st.error(
+                                "This Membership ID is already in use."
+                            )
 
-            else:
-                (
-                    supabase.table("members")
-                    .update({
-                        "member_id": updated_id,
-                        "full_name": new_name.strip(),
-                        "email": new_email.strip().lower(),
-                        "role": new_role.strip(),
-                        "department": new_department.strip(),
-                        "status": new_status
-                    })
-                    .eq("member_id", selected_id)
-                    .execute()
-                )
+                        else:
+                            (
+                                supabase.table("members")
+                                .update({
+                                    "member_id": updated_id,
+                                    "full_name": new_name.strip(),
+                                    "email": new_email.strip().lower(),
+                                    "role": new_role.strip(),
+                                    "department": new_department.strip(),
+                                    "status": new_status
+                                })
+                                .eq("member_id", selected_id)
+                                .execute()
+                            )
 
-                st.success("Member details and ID updated successfully!")
-                st.rerun()
+                            st.success(
+                                "Member details and ID updated successfully!"
+                            )
+                            st.rerun()
 
-        except Exception as e:
-            st.error(f"Could not update member: {e}")
+                    except Exception as e:
+                        st.error(f"Could not update member: {e}")
 
+            # DELETE MEMBER
             if delete_button:
                 if confirm_delete:
                     try:
@@ -291,10 +307,12 @@ try:
 
                     except Exception as e:
                         st.error(f"Could not delete member: {e}")
+
                 else:
                     st.warning(
                         "Please tick the confirmation box before deleting."
                     )
+
         else:
             st.warning("The selected member could not be found.")
 
@@ -325,8 +343,16 @@ with st.form("registration_form"):
     submitted = st.form_submit_button("Register Member")
 
 if submitted:
-    if not full_name.strip() or not email.strip() or not role.strip() or photo is None:
-        st.error("Please complete all required fields and upload a photograph.")
+    if (
+        not full_name.strip()
+        or not email.strip()
+        or not role.strip()
+        or photo is None
+    ):
+        st.error(
+            "Please complete all required fields and upload a photograph."
+        )
+
     else:
         try:
             year = datetime.now().year
@@ -339,9 +365,12 @@ if submitted:
             )
 
             numbers = []
+
             for item in existing.data or []:
                 try:
-                    numbers.append(int(item["member_id"].split("-")[-1]))
+                    numbers.append(
+                        int(item["member_id"].split("-")[-1])
+                    )
                 except (ValueError, IndexError, KeyError):
                     continue
 
@@ -421,14 +450,13 @@ if st.button("Search Member"):
             # VERIFICATION QR CODE
             # --------------------------------------------------
             app_url = st.secrets["APP_URL"].rstrip("/")
+
             verification_url = (
                 f"{app_url}/?verify={member['member_id']}"
             )
 
             qr = qrcode.make(verification_url)
 
-            # --------------------------------------------------
-            
             # --------------------------------------------------
             # CREATE VERTICAL ID CARD
             # --------------------------------------------------
@@ -456,6 +484,7 @@ if st.button("Search Member"):
                 logo = Image.open("logo.jpg").convert("RGBA")
                 logo.thumbnail((100, 100))
                 card.paste(logo, (325, 65), logo)
+
             except Exception as e:
                 st.error(f"Logo could not be loaded: {e}")
                 st.stop()
@@ -578,8 +607,6 @@ if st.button("Search Member"):
                 anchor="mm"
             )
 
-
-
             # DISPLAY DIGITAL ID CARD
             st.divider()
             st.subheader("SEVENTEEN AI Digital ID Card")
@@ -602,6 +629,7 @@ if st.button("Search Member"):
 
             # DOWNLOAD PDF
             pdf_buffer = io.BytesIO()
+
             card.save(
                 pdf_buffer,
                 format="PDF",
@@ -620,4 +648,3 @@ if st.button("Search Member"):
 
     except Exception as e:
         st.error(f"An error occurred: {e}")
-
