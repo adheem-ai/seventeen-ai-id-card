@@ -233,28 +233,48 @@ try:
                 delete_button = st.form_submit_button("Delete Member")
 
             if save_button:
-                if not new_name.strip() or not new_email.strip() or not new_role.strip():
-                    st.error("Name, email, and role cannot be empty.")
-                else:
-                    try:
-                        (
-                            supabase.table("members")
-                            .update({
-                                "full_name": new_name.strip(),
-                                "email": new_email.strip().lower(),
-                                "role": new_role.strip(),
-                                "department": new_department.strip(),
-                                "status": new_status
-                            })
-                            .eq("member_id", selected_id)
-                            .execute()
-                        )
+    if (
+        not new_member_id.strip()
+        or not new_name.strip()
+        or not new_email.strip()
+        or not new_role.strip()
+    ):
+        st.error("Membership ID, name, email, and role cannot be empty.")
 
-                        st.success("Member details updated successfully!")
-                        st.rerun()
+    else:
+        try:
+            updated_id = new_member_id.strip()
 
-                    except Exception as e:
-                        st.error(f"Could not update member: {e}")
+            duplicate = (
+                supabase.table("members")
+                .select("member_id")
+                .eq("member_id", updated_id)
+                .execute()
+            )
+
+            if duplicate.data and updated_id != selected_id:
+                st.error("This Membership ID is already in use.")
+
+            else:
+                (
+                    supabase.table("members")
+                    .update({
+                        "member_id": updated_id,
+                        "full_name": new_name.strip(),
+                        "email": new_email.strip().lower(),
+                        "role": new_role.strip(),
+                        "department": new_department.strip(),
+                        "status": new_status
+                    })
+                    .eq("member_id", selected_id)
+                    .execute()
+                )
+
+                st.success("Member details and ID updated successfully!")
+                st.rerun()
+
+        except Exception as e:
+            st.error(f"Could not update member: {e}")
 
             if delete_button:
                 if confirm_delete:
