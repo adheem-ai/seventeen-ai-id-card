@@ -41,6 +41,11 @@ supabase = create_client(
 )
 
 BUCKET = "members_photos"
+
+st.title("SEVENTEEN AI")
+st.subheader("Digital Membership System")
+
+
 # --------------------------------------------------
 # ACTIVITY LOGGING FUNCTION
 # --------------------------------------------------
@@ -56,9 +61,6 @@ def log_activity(action, member_id, member_name, details):
 
     except Exception as e:
         st.error(f"Activity logging failed: {e}")
-
-st.title("SEVENTEEN AI")
-st.subheader("Digital Membership System")
 
 
 # --------------------------------------------------
@@ -136,7 +138,7 @@ st.header("SEVENTEEN AI Admin Dashboard")
 try:
     dashboard_data = (
         supabase.table("members")
-        .select("member_id, full_name, role, department, email")
+        .select("*")
         .execute()
     )
 
@@ -144,27 +146,41 @@ try:
 
     total_members = len(members)
 
+    active_members = sum(
+        1 for m in members
+        if m.get("status", "Active") == "Active"
+    )
+
+    inactive_members = total_members - active_members
+
     departments = {
-        member.get("department")
-        for member in members
-        if member.get("department")
+        m.get("department")
+        for m in members
+        if m.get("department")
     }
 
     roles = {
-        member.get("role")
-        for member in members
-        if member.get("role")
+        m.get("role")
+        for m in members
+        if m.get("role")
     }
 
     col1, col2, col3 = st.columns(3)
     col1.metric("Total Members", total_members)
-    col2.metric("Departments", len(departments))
-    col3.metric("Different Roles", len(roles))
+    col2.metric("Active Members", active_members)
+    col3.metric("Inactive Members", inactive_members)
+
+    col4, col5 = st.columns(2)
+    col4.metric("Departments", len(departments))
+    col5.metric("Different Roles", len(roles))
 
     st.subheader("Registered Members")
 
     if members:
-        st.dataframe(members, use_container_width=True)
+        st.dataframe(
+            members,
+            use_container_width=True
+        )
     else:
         st.info("No members registered yet.")
 
@@ -181,17 +197,19 @@ st.header("Member Management")
 try:
     all_members = (
         supabase.table("members")
-        .select("member_id, full_name, email, role, department, status")
+        .select("*")
+        .order("created_at", desc=True)
         .execute()
     )
 
     member_list = all_members.data or []
 
     if member_list:
+
         member_options = {
-            f"{member['member_id']} - {member['full_name']}":
-                member["member_id"]
-            for member in member_list
+            f"{m['member_id']} - {m['full_name']}":
+                m["member_id"]
+            for m in member_list
         }
 
         selected_member = st.selectbox(
@@ -209,9 +227,11 @@ try:
         )
 
         if selected_result.data:
+
             member = selected_result.data[0]
 
             with st.form("edit_member_form"):
+
                 st.subheader("Edit Member Details")
 
                 new_member_id = st.text_input(
@@ -244,7 +264,9 @@ try:
                 new_status = st.selectbox(
                     "Membership Status",
                     ["Active", "Inactive"],
-                    index=0 if current_status == "Active" else 1
+                    index=(
+                        0 if current_status == "Active" else 1
+                    )
                 )
 
                 confirm_delete = st.checkbox(
@@ -257,6 +279,7 @@ try:
 
             # SAVE MEMBER CHANGES
             if save_button:
+
                 if (
                     not new_member_id.strip()
                     or not new_name.strip()
@@ -278,7 +301,10 @@ try:
                             .execute()
                         )
 
-                        if duplicate.data and updated_id != selected_id:
+                        if (
+                            duplicate.data
+                            and updated_id != selected_id
+                        ):
                             st.error(
                                 "This Membership ID is already in use."
                             )
@@ -298,18 +324,63 @@ try:
                                 .execute()
                             )
 
+                            changes = []
+
+                            if updated_id != selected_id:
+                                changes.append(
+                                    f"ID changed from {selected_id} "
+                                    f"to {updated_id}"
+                                )
+
+                            if new_name.strip() != member.get("full_name"):
+                                changes.append("Name updated")
+
+                            if new_email.strip().lower() != member.get("email"):
+                                changes.append("Email updated")
+
+                            if new_role.strip() != member.get("role"):
+                                changes.append("Role updated")
+
+                            if new_department.strip() != (
+                                member.get("department") or ""
+                            ):
+                                changes.append("Department updated")
+
+                            if new_status != member.get("status", "Active"):
+                                changes.append(
+                                    f"Status changed to {new_status}"
+                                )
+
+                            if changes:
+                                log_activity(
+                                    "Member Updated",
+                                    updated_id,
+                                    new_name.strip(),
+                                    "; ".join(changes)
+                                )
+
                             st.success(
-                                "Member details and ID updated successfully!"
+                                "Member details updated successfully!"
                             )
                             st.rerun()
 
                     except Exception as e:
-                        st.error(f"Could not update member: {e}")
+                        st.error(
+                            f"Could not update member: {e}"
+                        )
 
             # DELETE MEMBER
             if delete_button:
+
                 if confirm_delete:
                     try:
+                        log_activity(
+                            "Member Deleted",
+                            selected_id,
+                            member.get("full_name", ""),
+                            "Member record deleted by administrator."
+                        )
+
                         (
                             supabase.table("members")
                             .delete()
@@ -321,7 +392,9 @@ try:
                         st.rerun()
 
                     except Exception as e:
-                        st.error(f"Could not delete member: {e}")
+                        st.error(
+                            f"Could not delete member: {e}"
+                        )
 
                 else:
                     st.warning(
@@ -345,6 +418,7 @@ st.divider()
 st.header("Register New Member")
 
 with st.form("registration_form"):
+
     full_name = st.text_input("Full Name")
     email = st.text_input("Email Address")
     role = st.text_input("Position / Role")
@@ -357,7 +431,9 @@ with st.form("registration_form"):
 
     submitted = st.form_submit_button("Register Member")
 
+
 if submitted:
+
     if (
         not full_name.strip()
         or not email.strip()
@@ -390,9 +466,11 @@ if submitted:
                     continue
 
             next_number = max(numbers, default=0) + 1
+
             member_id = f"SAI-{year}-{next_number:03d}"
 
             extension = photo.name.rsplit(".", 1)[-1].lower()
+
             photo_path = f"{member_id}.{extension}"
 
             supabase.storage.from_(BUCKET).upload(
@@ -420,6 +498,14 @@ if submitted:
                 .execute()
             )
 
+            log_activity(
+                "Member Registered",
+                member_id,
+                full_name.strip(),
+                f"Role: {role.strip()}; "
+                f"Department: {department.strip()}"
+            )
+
             st.success("Member registered successfully!")
             st.write("Membership ID:", member_id)
 
@@ -436,6 +522,7 @@ st.header("Find a Member")
 search_id = st.text_input("Enter Membership ID")
 
 if st.button("Search Member"):
+
     try:
         result = (
             supabase.table("members")
@@ -445,21 +532,43 @@ if st.button("Search Member"):
         )
 
         if result.data:
+
             member = result.data[0]
 
             st.success("Member found!")
 
             if member.get("photo_path"):
-                st.image(member["photo_path"], width=180)
+                st.image(
+                    member["photo_path"],
+                    width=180
+                )
 
             st.subheader(member.get("full_name", ""))
-            st.write("Membership ID:", member.get("member_id", ""))
-            st.write("Role:", member.get("role", ""))
+
+            st.write(
+                "Membership ID:",
+                member.get("member_id", "")
+            )
+
+            st.write(
+                "Role:",
+                member.get("role", "")
+            )
+
             st.write(
                 "Department:",
                 member.get("department") or "Not specified"
             )
-            st.write("Email:", member.get("email", ""))
+
+            st.write(
+                "Email:",
+                member.get("email", "")
+            )
+
+            st.write(
+                "Status:",
+                member.get("status", "Active")
+            )
 
             # --------------------------------------------------
             # VERIFICATION QR CODE
@@ -544,10 +653,15 @@ if st.button("Search Member"):
                     (300, 320)
                 )
 
-                card.paste(photo_image, (225, 320))
+                card.paste(
+                    photo_image,
+                    (225, 320)
+                )
 
             except Exception as e:
-                st.error(f"Could not load member photograph: {e}")
+                st.error(
+                    f"Could not load member photograph: {e}"
+                )
                 st.stop()
 
             # MEMBER NAME
@@ -600,66 +714,4 @@ if st.button("Search Member"):
                 fill=silver,
                 font=get_font(20),
                 anchor="mm"
-            )
-
-            draw.text(
-                (375, 980),
-                member.get("member_id", ""),
-                fill=white,
-                font=get_font(27),
-                anchor="mm"
-            )
-
-            # QR CODE
-            qr_image = qr.convert("RGB").resize((145, 145))
-            card.paste(qr_image, (303, 1010))
-
-            draw.text(
-                (375, 1150),
-                "SCAN TO VERIFY",
-                fill=silver,
-                font=get_font(18),
-                anchor="mm"
-            )
-
-            # DISPLAY DIGITAL ID CARD
-            st.divider()
-            st.subheader("SEVENTEEN AI Digital ID Card")
-
-            st.image(
-                card,
-                use_container_width=True
-            )
-
-            # DOWNLOAD PNG
-            png_buffer = io.BytesIO()
-            card.save(png_buffer, format="PNG")
-
-            st.download_button(
-                "Download ID Card (PNG)",
-                data=png_buffer.getvalue(),
-                file_name=f"{member['member_id']}_ID.png",
-                mime="image/png"
-            )
-
-            # DOWNLOAD PDF
-            pdf_buffer = io.BytesIO()
-
-            card.save(
-                pdf_buffer,
-                format="PDF",
-                resolution=150
-            )
-
-            st.download_button(
-                "Download ID Card (PDF)",
-                data=pdf_buffer.getvalue(),
-                file_name=f"{member['member_id']}_ID.pdf",
-                mime="application/pdf"
-            )
-
-        else:
-            st.error("Member not found.")
-
-    except Exception as e:
-        st.error(f"An error occurred: {e}")
+        
