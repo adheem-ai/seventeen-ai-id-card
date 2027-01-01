@@ -41,6 +41,21 @@ supabase = create_client(
 )
 
 BUCKET = "members_photos"
+# --------------------------------------------------
+# ACTIVITY LOGGING FUNCTION
+# --------------------------------------------------
+def log_activity(action, member_id, member_name, details):
+    try:
+        supabase.table("activity_logs").insert({
+            "action": action,
+            "member_id": member_id,
+            "member_name": member_name,
+            "details": details,
+            "performed_by": "Admin"
+        }).execute()
+
+    except Exception as e:
+        st.error(f"Activity logging failed: {e}")
 
 st.title("SEVENTEEN AI")
 st.subheader("Digital Membership System")
