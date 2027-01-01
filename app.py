@@ -1,3 +1,4 @@
+Python
 
 import io
 from datetime import datetime
@@ -714,4 +715,148 @@ if st.button("Search Member"):
                 fill=silver,
                 font=get_font(20),
                 anchor="mm"
-        
+                )
+
+            draw.text(
+                (375, 980),
+                member.get("member_id", ""),
+                fill=white,
+                font=get_font(27),
+                anchor="mm"
+            )
+
+            # QR CODE
+            qr_image = qr.convert("RGB").resize((145, 145))
+
+            card.paste(
+                qr_image,
+                (303, 1010)
+            )
+
+            draw.text(
+                (375, 1150),
+                "SCAN TO VERIFY",
+                fill=silver,
+                font=get_font(18),
+                anchor="mm"
+            )
+
+            # DISPLAY DIGITAL ID CARD
+            st.divider()
+
+            st.subheader("SEVENTEEN AI Digital ID Card")
+
+            st.image(
+                card,
+                use_container_width=True
+            )
+
+            # DOWNLOAD PNG
+            png_buffer = io.BytesIO()
+
+            card.save(
+                png_buffer,
+                format="PNG"
+            )
+
+            st.download_button(
+                "Download ID Card (PNG)",
+                data=png_buffer.getvalue(),
+                file_name=f"{member['member_id']}_ID.png",
+                mime="image/png"
+            )
+
+            # DOWNLOAD PDF
+            pdf_buffer = io.BytesIO()
+
+            card.save(
+                pdf_buffer,
+                format="PDF",
+                resolution=150
+            )
+
+            st.download_button(
+                "Download ID Card (PDF)",
+                data=pdf_buffer.getvalue(),
+                file_name=f"{member['member_id']}_ID.pdf",
+                mime="application/pdf"
+            )
+
+        else:
+            st.error("Member not found.")
+
+    except Exception as e:
+        st.error(f"An error occurred: {e}")
+
+
+# --------------------------------------------------
+# ACTIVITY LOGS
+# --------------------------------------------------
+st.divider()
+st.header("System Activity Logs")
+
+st.caption(
+    "Review administrative actions performed in the membership system."
+)
+
+try:
+    logs_result = (
+        supabase.table("activity_logs")
+        .select("*")
+        .order("created_at", desc=True)
+        .limit(200)
+        .execute()
+    )
+
+    logs = logs_result.data or []
+
+    if logs:
+
+        action_options = ["All Actions"] + sorted({
+            log.get("action", "Unknown")
+            for log in logs
+        })
+
+        selected_action = st.selectbox(
+            "Filter by action",
+            action_options
+        )
+
+        filtered_logs = logs
+
+        if selected_action != "All Actions":
+            filtered_logs = [
+                log for log in logs
+                if log.get("action") == selected_action
+            ]
+
+        st.metric(
+            "Recorded Activities",
+            len(logs)
+        )
+
+        display_logs = []
+
+        for log in filtered_logs:
+            display_logs.append({
+                "Action": log.get("action", ""),
+                "Membership ID": log.get("member_id", ""),
+                "Member Name": log.get("member_name", ""),
+                "Details": log.get("details", ""),
+                "Performed By": log.get("performed_by", "Admin"),
+                "Date": log.get("created_at", "")
+            })
+
+        st.dataframe(
+            display_logs,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    else:
+        st.info("No activities have been recorded yet.")
+
+except Exception as e:
+    st.error(f"Could not load activity logs: {e}")
+    
+ 
